@@ -1,0 +1,31 @@
+substitutions:
+  _VITE_GEMINI_API_KEY: ''
+
+steps:
+  # Step 1: Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '--build-arg', 'VITE_GEMINI_API_KEY=$_VITE_GEMINI_API_KEY', '-t', 'gcr.io/$PROJECT_ID/uphaar-election-app', '.']
+
+  # Step 2: Push the container image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/uphaar-election-app']
+
+  # Step 3: Deploy the container to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'uphaar-election-app'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/uphaar-election-app'
+      - '--region'
+      - 'asia-south1' # Deployed to Indian region for lower latency
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+
+images:
+  - 'gcr.io/$PROJECT_ID/uphaar-election-app'
